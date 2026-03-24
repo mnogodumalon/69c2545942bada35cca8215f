@@ -17,6 +17,7 @@ import {
   IconShoppingCart,
   IconCheck,
   IconRefresh,
+  IconStack2,
 } from '@tabler/icons-react';
 
 const CATEGORY_ICONS: Record<string, string> = {
@@ -57,6 +58,7 @@ export default function DashboardOverview() {
   const { artikelerfassung, loading, error, fetchAll } = useDashboardData();
 
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [multiAddMode, setMultiAddMode] = useState(false);
   const [editRecord, setEditRecord] = useState<Artikelerfassung | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Artikelerfassung | null>(null);
   const [togglingIds, setTogglingIds] = useState<Set<string>>(new Set());
@@ -143,13 +145,23 @@ export default function DashboardOverview() {
               : `${remainingCount} von ${totalCount} Artikeln noch zu kaufen`}
           </p>
         </div>
-        <Button
-          onClick={() => { setEditRecord(null); setDialogOpen(true); }}
-          className="shrink-0 gap-2"
-        >
-          <IconPlus size={16} />
-          Artikel hinzufügen
-        </Button>
+        <div className="flex gap-2 shrink-0 flex-wrap">
+          <Button
+            variant="outline"
+            onClick={() => { setEditRecord(null); setMultiAddMode(true); setDialogOpen(true); }}
+            className="gap-2"
+          >
+            <IconStack2 size={16} />
+            Mehrere hinzufügen
+          </Button>
+          <Button
+            onClick={() => { setEditRecord(null); setMultiAddMode(false); setDialogOpen(true); }}
+            className="gap-2"
+          >
+            <IconPlus size={16} />
+            Artikel hinzufügen
+          </Button>
+        </div>
       </div>
 
       {/* Progress bar */}
@@ -222,7 +234,7 @@ export default function DashboardOverview() {
               Füge deinen ersten Artikel hinzu, um loszulegen.
             </p>
           </div>
-          <Button onClick={() => { setEditRecord(null); setDialogOpen(true); }} className="gap-2">
+          <Button onClick={() => { setEditRecord(null); setMultiAddMode(false); setDialogOpen(true); }} className="gap-2">
             <IconPlus size={16} />
             Ersten Artikel hinzufügen
           </Button>
@@ -335,12 +347,17 @@ export default function DashboardOverview() {
       {/* Dialog */}
       <ArtikelerfassungDialog
         open={dialogOpen}
-        onClose={() => { setDialogOpen(false); setEditRecord(null); }}
+        onClose={() => { setDialogOpen(false); setEditRecord(null); setMultiAddMode(false); }}
         onSubmit={async (fields) => {
           if (editRecord) {
             await LivingAppsService.updateArtikelerfassungEntry(editRecord.record_id, fields);
+            setEditRecord(null);
           } else {
             await LivingAppsService.createArtikelerfassungEntry(fields);
+            if (multiAddMode) {
+              // Reopen dialog so user can add the next item
+              setTimeout(() => setDialogOpen(true), 50);
+            }
           }
           fetchAll();
         }}
